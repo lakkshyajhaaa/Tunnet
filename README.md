@@ -1,73 +1,85 @@
-# React + TypeScript + Vite
+<div align="center">
+  <img src="public/favicon.svg" alt="Tunnet Logo" width="120" />
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+  <h1>🌌 Tunnet</h1>
+  <p><strong>The Psychological Architecture of Your Music</strong></p>
 
-Currently, two official plugins are available:
+  <p>
+    Tunnet bypasses generic genres. It computationally extracts the "TuneDNA" of your Spotify library and maps your listener genome in a traversable 3D universe.
+  </p>
+</div>
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+<br />
 
-## React Compiler
+## 🚀 Overview
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Traditional music apps categorize you into rigid genres. **Tunnet** treats your listening habits as mathematical vectors. By querying Spotify's raw Audio Features API (analyzing valence, tempo, acousticness, and energy), Tunnet clusters your favorite tracks into a beautiful, interactive 3D constellation using WebGL and advanced DSP (Digital Signal Processing) concepts.
 
-## Expanding the ESLint configuration
+## ✨ Key Features
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+* **🪐 3D Orbit Explorer:** Visualize your music library as a traversable, interactive 3D galaxy powered by `Three.js` and React Three Fiber.
+* **🧠 Deep Audio Analysis:** Breaks down your music into core psychological and acoustic vectors (Energy vs. Valence, Acousticness, Danceability).
+* **🕸️ Modern SaaS Architecture:** Stunning, hardware-accelerated UI featuring bento-box layouts, glassmorphism, and buttery-smooth `Framer Motion` scroll animations.
+* **🔒 Secure & Private:** Purely client-side OAuth integration with the Spotify Web API. We don't store your personal data on external databases.
+* **🖥️ Live Demo Mode:** Explore the interface and 3D engine without needing to connect a Spotify account using the built-in mock engine.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 🛠️ Technology Stack
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+**Frontend Engine**
+* **React 19 & TypeScript:** Strongly-typed component architecture.
+* **Vite:** Next-generation, blazing-fast frontend tooling.
+* **Three.js & React Three Fiber:** For rendering the interactive 3D Universe background and Orbit Explorer.
+* **Framer Motion:** For cinematic, scroll-triggered entrance animations.
+* **Recharts:** For rendering beautiful, responsive data visualizations.
+* **Vanilla CSS:** Highly optimized, GPU-accelerated styling with zero reliance on heavy utility frameworks.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+**Data & DSP (Digital Signal Processing)**
+* **Spotify Web API:** Direct client-side integration for fetching user profiles, top tracks, and raw audio features.
+* *(Planned Backend)* **Python & SciKit-Learn:** For advanced K-Means clustering and Principal Component Analysis (PCA) on audio vectors.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 🚦 Getting Started
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Prerequisites
+* Node.js (v18+)
+* A Spotify Developer Account (to get a Client ID)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+### Local Development Setup
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/lakkshyajhaaa/Tunnet.git
+   cd Tunnet
+   ```
+
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+3. **Configure Environment Variables:**
+   Create a `.env.local` file in the root directory and add your Spotify Client ID:
+   ```env
+   VITE_SPOTIFY_CLIENT_ID=your_spotify_client_id_here
+   ```
+   *(Note: Ensure your Spotify Developer Dashboard has `http://127.0.0.1:5173/callback` whitelisted as a Redirect URI).*
+
+4. **Run the development server:**
+   ```bash
+   npm run dev
+   ```
+
+5. Open your browser and navigate to `http://127.0.0.1:5173`.
+
+## 🎨 UI/UX Philosophy
+
+Tunnet is designed to feel like a high-end, premium SaaS product rather than a typical web app. It utilizes aggressive negative letter-spacing for typography, soft-contrast color palettes, and avoids generic CSS grids in favor of asymmetrical Bento Box layouts. The landing page background is a custom-built WebGL particle system (eliminating heavy CSS filter lag) that responds to the environment.
+
+## ⚖️ Legal & Compliance
+
+* **Tunnet is an independent project and is not affiliated with, endorsed by, or certified by Spotify AB.**
+* This project complies with Spotify's Developer Terms of Service by performing unsupervised ML clustering locally/ephemerally for visualization purposes only, without training global models.
+
+---
+<div align="center">
+  <i>Crafted with intention by Lakks.</i>
+</div>
