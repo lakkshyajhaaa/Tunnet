@@ -1,0 +1,124 @@
+.music-dashboard {
+  width: 95vw;
+  max-width: 1400px;
+  height: 90vh;
+  max-height: 900px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(50px) saturate(180%);
+  -webkit-backdrop-filter: blur(50px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: 48px;
+  box-shadow: 
+    0 30px 60px rgba(0, 0, 0, 0.6),
+    inset 0 1px 1px var(--glass-highlight),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.2),
+    inset 0 0 60px rgba(255, 255, 255, 0.02);
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  transition: box-shadow 1s ease-in-out;
+}
+
+.dashboard-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 2rem 0 2rem;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Global Toast Notification System */
+.global-toast {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.95);
+  color: #000;
+  padding: 12px 24px;
+  border-radius: 30px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* Global Context Menu */
+.global-context-menu {
+  position: absolute;
+  background: rgba(20, 20, 25, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  width: 220px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: blur(20px);
+}
+
+.context-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.context-menu-header img {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.context-menu-title {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cm-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-artist {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.context-menu-options {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+
+.context-menu-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.2s;
+  text-align: left;
+}
+
+.context-menu-options button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
