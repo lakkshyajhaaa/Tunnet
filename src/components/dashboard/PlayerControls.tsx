@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { SkipBack, Play, Pause, SkipForward, Volume2, VolumeX, Speaker, Shuffle, Repeat, Repeat1, ListMusic, Heart, MoreHorizontal } from 'lucide-react';
+import { SkipBack, Play, Pause, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, ListMusic, Heart, MoreHorizontal, SlidersHorizontal, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useThemeContext } from '../../context/ThemeContext';
 import './PlayerControls.css';
@@ -12,20 +13,18 @@ const formatTime = (ms: number) => {
 };
 
 export const PlayerControls: React.FC = () => {
+  const navigate = useNavigate();
   const { 
-    activeSong, isPlaying, togglePlay, playNext, playPrevious, progress, setProgress, 
+    activeSong, setActiveSong, isPlaying, togglePlay, playNext, playPrevious, progress, setProgress, 
     volume, setVolume, queue, removeFromQueue, isShuffle, toggleShuffle, repeatMode, cycleRepeatMode,
     likedSongs, toggleLike, setContextMenu, audioDuration, globalTracks
   } = useThemeContext();
   const song = activeSong || globalTracks[0];
   const [showQueue, setShowQueue] = useState(false);
 
-  if (!song) return null;
-
-  // Global Keyboard Shortcuts
+  // Global Keyboard Shortcuts (must be called unconditionally before any early return)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger if user is typing in an input (like the Dev Panel hex editor)
       if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
 
       if (e.code === 'Space') {
@@ -37,6 +36,8 @@ export const PlayerControls: React.FC = () => {
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
         playPrevious();
+      } else if (e.key === 'Escape') {
+        setShowQueue(false);
       }
     };
 
@@ -44,15 +45,17 @@ export const PlayerControls: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [togglePlay, playNext, playPrevious]);
 
+  if (!song) return null;
+
   const activeDuration = audioDuration || song.durationMs || 30000;
   const currentMs = (progress / 100) * activeDuration;
 
   return (
     <motion.div 
       className="player-controls-bar"
-      initial={{ opacity: 0, y: 20, x: "-50%" }}
-      animate={{ opacity: 1, y: 0, x: "-50%" }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
       style={{ '--theme-color-local': 'var(--theme-color)' } as React.CSSProperties}
     >
       <div className="player-track-info">
@@ -93,8 +96,18 @@ export const PlayerControls: React.FC = () => {
             className="ctrl-btn" 
             onClick={() => toggleLike(song.id)}
             style={{ color: likedSongs.includes(song.id) ? 'var(--theme-color)' : 'var(--text-secondary)' }}
+            title="Save song"
           >
             <Heart size={16} fill={likedSongs.includes(song.id) ? "var(--theme-color)" : "none"} />
+          </button>
+          <button
+            className="ctrl-btn"
+            onClick={() => navigate('/dashboard')}
+            style={{ color: 'var(--accent)' }}
+            title="Customize in Discover"
+            aria-label="Customize in Discover"
+          >
+            <SlidersHorizontal size={16} />
           </button>
           <button 
             className="ctrl-btn"
@@ -217,37 +230,65 @@ export const PlayerControls: React.FC = () => {
           
           <AnimatePresence>
             {showQueue && (
-              <motion.div 
-                className="queue-popover glass-panel"
-                initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              >
-                <div className="queue-header">Up Next</div>
-                {queue.length === 0 ? (
-                  <div className="queue-empty">Queue is empty</div>
-                ) : (
-                  <div className="queue-list">
-                    {queue.map((qSong, idx) => (
-                      <div key={`${qSong.id}-${idx}`} className="queue-item">
-                        <img src={qSong.artwork} alt="" />
-                        <div className="queue-item-text">
-                          <div className="queue-item-title">{qSong.title}</div>
-                          <div className="queue-item-artist">{qSong.artist}</div>
-                        </div>
-                        <button className="queue-remove" onClick={() => removeFromQueue(qSong.id)}>×</button>
-                      </div>
-                    ))}
+              <>
+                <div
+                  className="queue-backdrop"
+                  onClick={() => setShowQueue(false)}
+                  aria-hidden="true"
+                />
+                <motion.div
+                  className="queue-popover"
+                  initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <div className="queue-header">
+                    <span>Up Next <small className="queue-count">{queue.length}</small></span>
+                    <button
+                      className="queue-close-btn"
+                      onClick={() => setShowQueue(false)}
+                      aria-label="Close queue"
+                      title="Close queue"
+                    >
+                      <X size={16} />
+                    </button>
                   </div>
-                )}
-              </motion.div>
+                  {queue.length === 0 ? (
+                    <div className="queue-empty">Queue is empty</div>
+                  ) : (
+                    <div className="queue-list">
+                      {queue.map((qSong, idx) => (
+                        <div
+                          key={`${qSong.id}-${idx}`}
+                          className={`queue-item ${activeSong?.id === qSong.id ? 'is-active' : ''}`}
+                          onClick={() => setActiveSong(qSong)}
+                        >
+                          <img src={qSong.artwork} alt="" />
+                          <div className="queue-item-text">
+                            <div className="queue-item-title">{qSong.title}</div>
+                            <div className="queue-item-artist">{qSong.artist}</div>
+                          </div>
+                          <button
+                            className="queue-remove"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeFromQueue(qSong.id);
+                            }}
+                            title="Remove from queue"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              </>
             )}
           </AnimatePresence>
         </div>
 
-        <motion.button className="ctrl-btn device-btn" whileHover={{ scale: 1.1, borderColor: 'var(--theme-color)' }} whileTap={{ scale: 0.9 }}>
-          <Speaker size={18} strokeWidth={1.5} />
-        </motion.button>
       </div>
     </motion.div>
   );

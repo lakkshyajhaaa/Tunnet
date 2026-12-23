@@ -23,7 +23,16 @@ dist-ssr
 *.sln
 *.sw?
 
-# Virtual Environments
+# Python / Virtual Environments
+__pycache__/
+*.py[cod]
 venv/
+.venv/
 backend/venv/
+backend/.venv/
+backend/temp_audio/*
 
+# Large raw datasets & local demo media
+tracks_features.csv
+demo/
+scripts/record-demo.mjs

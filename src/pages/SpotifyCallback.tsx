@@ -22,7 +22,7 @@ export const SpotifyCallback: React.FC = () => {
       handleSpotifyCallback(code)
         .then(() => {
           // Trigger the data ingestion pipeline here later!
-          navigate('/profile', { replace: true });
+          navigate('/dashboard/profile', { replace: true });
         })
         .catch((err) => {
           setError(err.message || 'Failed to exchange authorization code.');

@@ -85,3 +85,50 @@ export async function getLibraryTracks() {
   
   return tracks.map((t: any) => t.track).filter((t: any) => t && t.id);
 }
+
+export async function getRecentlyPlayed(limit = 50) {
+  const data = await fetchWebApi(`me/player/recently-played?limit=${limit}`);
+  return (data.items || []).map((item: any) => item.track).filter((t: any) => t && t.id);
+}
+
+export async function createPlaylistWithTracks(
+  name: string,
+  trackIds: string[],
+  description = 'Curated in Tunnet'
+) {
+  const profile = await getUserProfile();
+  const playlist = await fetchWebApi(`users/${profile.id}/playlists`, 'POST', {
+    name,
+    description,
+    public: false,
+  });
+
+  const uris = trackIds
+    .filter(Boolean)
+    .slice(0, 100)
+    .map((id) => `spotify:track:${id}`);
+
+  if (uris.length > 0) {
+    await fetchWebApi(`playlists/${playlist.id}/tracks`, 'POST', { uris });
+  }
+
+  return playlist;
+}
+
+export async function playSpotifyTrack(deviceId: string, trackId: string) {
+  const token = getSpotifyToken();
+  if (!token) throw new Error('No Spotify token found');
+
+  const res = await fetch(`${BASE_URL}/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ uris: [`spotify:track:${trackId}`] }),
+  });
+
+  if (!res.ok && res.status !== 204) {
+    throw new Error(`Spotify playback error (${res.status})`);
+  }
+}

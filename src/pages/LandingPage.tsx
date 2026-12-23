@@ -1,24 +1,124 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Fingerprint, Music, Orbit, Brain, Sparkles, Activity, ArrowRight } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { ArrowRight, ChevronRight, Globe, Music2, Search } from 'lucide-react';
+import { animate, stagger } from 'animejs';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useNavigate } from 'react-router-dom';
 import { initiateSpotifyLogin, getSpotifyToken } from '../services/SpotifyAuth';
 import { useThemeContext } from '../context/ThemeContext';
-import { HeroUniverse } from '../components/HeroUniverse';
 import './LandingPage.css';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const GithubIcon: React.FC<{ size?: number }> = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z" />
+  </svg>
+);
+
+const LinkedinIcon: React.FC<{ size?: number }> = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124ZM7.119 20.452H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z" />
+  </svg>
+);
+
+const LINKS = {
+  github: 'https://github.com/lakkshyajhaaa/Tunnet',
+  linkedin: 'https://www.linkedin.com/in/lakkshyajha/',
+  portfolio: 'https://lakkshyajha.me',
+};
+
+const WORDMARK_LETTERS = ['T', 'U', 'N', 'N', 'E', 'T'];
+
+// 49 symmetric harmonic bars shaped in a calm acoustic envelope
+const WAVE_BARS = Array.from({ length: 49 }, (_, i) => {
+  const dist = Math.abs(i - 24) / 24;
+  const envelope = Math.pow(Math.cos(dist * Math.PI * 0.5), 1.6);
+  const harmonic = 0.55 + 0.45 * Math.sin(i * 0.85) ** 2;
+  return {
+    id: i,
+    height: Math.round(14 + envelope * harmonic * 148),
+    isCenter: Math.abs(i - 24) <= 6,
+    opacity: Number((0.16 + envelope * 0.84).toFixed(2)),
+  };
+});
+
+const METRICS = [
+  { value: '114,000', label: 'Tracks indexed' },
+  { value: '~55 ms', label: 'Avg response' },
+  { value: '98.5%', label: 'Recall@10' },
+  { value: '4.0×', label: 'int8 compression' },
+  { value: '234 KB', label: 'Gzipped bundle' },
+];
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const token = getSpotifyToken();
   const { loadDemoData } = useThemeContext();
+  const pageRef = useRef<HTMLDivElement>(null);
 
-  const handleDemo = () => {
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+
+    animate(root.querySelectorAll('.sw-letter'), {
+      opacity: [0, 1],
+      translateY: [28, 0],
+      duration: 760,
+      delay: stagger(55, { start: 80 }),
+      ease: 'out(4)',
+    });
+
+    animate(root.querySelectorAll('.sw-hero-fade'), {
+      opacity: [0, 1],
+      translateY: [14, 0],
+      duration: 680,
+      delay: stagger(90, { start: 340 }),
+      ease: 'out(3)',
+    });
+
+    // Sculptural harmonic bars rise from zero in a symmetric acoustic wave
+    animate(root.querySelectorAll('.sw-wave-bar'), {
+      scaleY: [0, 1],
+      duration: 950,
+      delay: stagger(22, { from: 'center', start: 260 }),
+      ease: 'out(4)',
+    });
+
+    // Gentle living breath across the center bars
+    animate(root.querySelectorAll('.sw-wave-bar'), {
+      scaleY: [1, 1.18, 0.88, 1],
+      duration: 3600,
+      delay: stagger(65, { from: 'center', start: 1200 }),
+      loop: true,
+      ease: 'inOut(2)',
+    });
+
+    const ctx = gsap.context(() => {
+      gsap.from('.sw-metric', {
+        y: 24,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.sw-metrics',
+          start: 'top 86%',
+          once: true,
+        },
+      });
+    }, root);
+
+    return () => ctx.revert();
+  }, []);
+
+  const handleOpenApp = () => {
     localStorage.setItem('tunnet_demo', 'true');
     loadDemoData();
     navigate('/dashboard');
   };
 
-  const handleCTA = () => {
+  const handleConnect = () => {
     if (token) {
       navigate('/dashboard');
     } else {
@@ -27,259 +127,96 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="saas-landing fade-in">
-      
-      {/* NAVIGATION */}
-      <nav className="saas-nav">
-        <div className="nav-brand">
-          <Fingerprint size={24} color="#1DB954" />
-          Tunnet
-        </div>
-        <div className="nav-links">
-          <a href="#features" className="nav-link">Features</a>
-          <a href="#how-it-works" className="nav-link">How it Works</a>
-          <a href="#engine" className="nav-link">DSP Engine</a>
-        </div>
-        <button className="nav-cta" onClick={handleCTA}>
-          {token ? 'Dashboard' : 'Log in'}
-        </button>
-      </nav>
+    <div ref={pageRef} className="sw-shell">
+      <section className="sw-hero">
+        <header className="sw-nav">
+          <nav className="sw-nav-left">
+            <a href={LINKS.github} target="_blank" rel="noreferrer">GitHub</a>
+            <a href={LINKS.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+            <a href={LINKS.portfolio} target="_blank" rel="noreferrer">Portfolio</a>
+          </nav>
 
-      {/* HERO SECTION */}
-      <section className="saas-hero">
-        <HeroUniverse />
-        <motion.div 
-          className="hero-content"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-        >
-          <div className="hero-badge">
-            <Sparkles size={16} /> Now with True ML Clustering
-          </div>
-          
-          <h1 className="hero-title">
-            The Psychological Architecture of <span>Your Music</span>
-          </h1>
-          
-          <p className="hero-subtitle">
-            Tunnet bypasses generic genres. We computationally extract the TuneDNA of your Spotify library and map your listener genome in a traversable 3D universe.
-          </p>
-          
-          <div className="hero-actions">
-            <button className="btn-primary-large" onClick={handleCTA}>
-              <Music size={20} />
-              {token ? 'Go to Dashboard' : 'Connect with Spotify'}
-            </button>
-            <button className="btn-secondary-large" onClick={handleDemo}>
-              View Live Demo
-            </button>
-          </div>
-        </motion.div>
-
-        {/* MOCKUP PREVIEW */}
-        <motion.div 
-          className="hero-mockup-container"
-          initial={{ opacity: 0, y: 100, rotateX: 20 }}
-          animate={{ opacity: 1, y: 0, rotateX: 5 }}
-          transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-        >
-          <div className="hero-mockup">
-            <div style={{ padding: '2rem', width: '250px', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ height: '20px', width: '100px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', marginBottom: '2rem' }}></div>
-              <div style={{ height: '12px', width: '80%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '1rem' }}></div>
-              <div style={{ height: '12px', width: '60%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '1rem' }}></div>
-              <div style={{ height: '12px', width: '70%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '1rem' }}></div>
-            </div>
-            <div style={{ flex: 1, background: 'radial-gradient(circle at 50% 50%, rgba(99,102,241,0.1) 0%, transparent 70%)', position: 'relative' }}>
-               <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '100px', height: '100px', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '50%' }}></div>
-               <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '200px', height: '200px', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '50%' }}></div>
-               <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '30px', height: '30px', background: '#1DB954', borderRadius: '50%', boxShadow: '0 0 20px #1DB954' }}></div>
-            </div>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* TRUSTED BY (Spotify API) */}
-      <section className="trusted-by">
-        <h3 className="trusted-title">Powered By Industry Standard Data</h3>
-        <div className="logo-grid">
-          <span><Music size={24}/> Spotify Web API</span>
-          <span><Activity size={24}/> Python DSP Engine</span>
-          <span><Brain size={24}/> SciKit-Learn ML</span>
-        </div>
-      </section>
-
-      {/* FEATURES */}
-      <motion.section 
-        id="features" 
-        className="saas-features"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true,  }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="section-header">
-          <span className="section-tag">Features</span>
-          <h2 className="section-title">A New Dimension of Listening</h2>
-          <p style={{ color: '#a0a0b0', fontSize: '1.2rem', maxWidth: '600px', margin: '0 auto' }}>
-            We extract the raw audio vectors from your favorite tracks to build an unprecedented psychological profile of your music taste.
-          </p>
-        </div>
-
-        <div className="features-grid">
-          <div className="feature-card">
-            <div className="feature-icon-wrapper">
-              <Orbit size={24} />
-            </div>
-            <h3>3D Graph Traversal</h3>
-            <p>
-              Navigate your music library in a physical 3D space. See exactly how songs group together geographically based on their acoustic similarity.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon-wrapper" style={{ color: '#1DB954', background: 'rgba(29, 185, 84, 0.1)' }}>
-              <Brain size={24} />
-            </div>
-            <h3>K-Means Machine Learning</h3>
-            <p>
-              Your tracks are passed through a True ML model, plotting them across 5 dimensions (Energy, Valence, Danceability, Acousticness, Instrumentalness).
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon-wrapper" style={{ color: '#ec4899', background: 'rgba(236, 72, 153, 0.1)' }}>
-              <Fingerprint size={24} />
-            </div>
-            <h3>The Listener Genome</h3>
-            <p>
-              We compile your unique auditory footprint. Are you a "Melancholic Wanderer" or a "High Energy Junkie"? Tunnet has the math to prove it.
-            </p>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* HOW IT WORKS */}
-      <motion.section 
-        id="how-it-works" 
-        className="saas-how-it-works"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true,  }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="section-header">
-          <span className="section-tag">Pipeline</span>
-          <h2 className="section-title">From Library to Universe</h2>
-          <p style={{ color: '#a0a0b0', fontSize: '1.2rem', maxWidth: '600px', margin: '0 auto' }}>
-            Three simple steps to transform your flat Spotify playlists into a traversable galaxy.
-          </p>
-        </div>
-
-        <div className="steps-container">
-          <div className="step-item">
-            <div className="step-number">01</div>
-            <div className="step-content">
-              <h3>Authenticate Securely</h3>
-              <p>Sign in with Spotify. We securely fetch your top tracks and library data without writing or modifying anything.</p>
-            </div>
-          </div>
-          <div className="step-item">
-            <div className="step-number">02</div>
-            <div className="step-content">
-              <h3>DSP Extraction</h3>
-              <p>Our engine queries Spotify's raw Audio Features API, extracting valence, tempo, acousticness, and energy vectors.</p>
-            </div>
-          </div>
-          <div className="step-item">
-            <div className="step-number">03</div>
-            <div className="step-content">
-              <h3>Clustering & Projection</h3>
-              <p>The ML model clusters similar tracks and projects them into a 3D coordinate system for you to explore.</p>
-            </div>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* DSP ENGINE */}
-      <motion.section 
-        id="engine" 
-        className="saas-engine"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true,  }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="engine-grid">
-          <div className="engine-text">
-            <span className="section-tag">Under the Hood</span>
-            <h2 className="section-title" style={{ textAlign: 'left' }}>The DSP Engine</h2>
-            <p>
-              Tunnet relies on an advanced Digital Signal Processing (DSP) and Machine Learning architecture. We don't just look at genres; we analyze the mathematical waveform characteristics of your music.
-            </p>
-            <ul className="engine-list">
-              <li><Activity size={18} color="#1DB954"/> <strong>K-Means Clustering:</strong> Groups tracks into psychological cohorts.</li>
-              <li><Brain size={18} color="#1DB954"/> <strong>PCA Dimensionality Reduction:</strong> Compresses 13 audio dimensions into a 3D coordinate.</li>
-              <li><Orbit size={18} color="#1DB954"/> <strong>WebGL Rendering:</strong> Uses Three.js for seamless 60FPS 3D traversal.</li>
-            </ul>
-          </div>
-          <div className="engine-visual">
-            <div className="code-window">
-              <div className="code-header">
-                <div className="mac-btns"><span></span><span></span><span></span></div>
-                <div className="code-title">backend/cluster.py</div>
-              </div>
-              <pre>
-<code>
-<span className="kw">from</span> sklearn.cluster <span className="kw">import</span> KMeans
-<span className="kw">from</span> sklearn.decomposition <span className="kw">import</span> PCA
-<span className="kw">import</span> numpy <span className="kw">as</span> np
-
-<span className="kw">def</span> <span className="fn">build_universe</span>(tracks):
-    <span className="comment"># Extract audio features</span>
-    vectors = extract_audio_vectors(tracks)
-    
-    <span className="comment"># 5-Dimensional K-Means</span>
-    kmeans = KMeans(n_clusters=<span className="num">8</span>, random_state=<span className="num">42</span>)
-    clusters = kmeans.fit_predict(vectors)
-    
-    <span className="comment"># Reduce to 3D Space for UI</span>
-    pca = PCA(n_components=<span className="num">3</span>)
-    coords = pca.fit_transform(vectors)
-    
-    <span className="kw">return</span> map_to_graph(tracks, clusters, coords)
-</code>
-              </pre>
-            </div>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* BOTTOM CTA */}
-      <motion.section 
-        className="saas-cta-footer"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true,  }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="saas-footer-content">
-          <h2>Ready to map your mind?</h2>
-          <p>Connect your Spotify account in seconds. We only read your public playlists and top tracks.</p>
-          <button className="btn-primary-large" onClick={handleCTA}>
-            {token ? 'Return to Dashboard' : 'Start Your Analysis'} <ArrowRight size={20} />
+          <button className="sw-nav-cta" onClick={handleOpenApp}>
+            <span>Launch app</span>
+            <ChevronRight size={14} />
           </button>
-          
-          <div style={{ marginTop: '4rem', fontSize: '0.85rem', color: 'rgba(255,255,255,0.4)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <p style={{ color: 'rgba(255,255,255,0.6)', letterSpacing: '0.05em', textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 600 }}>
-              Crafted with intention by Lakks
-            </p>
-            <p>Tunnet is an independent project and is not affiliated with, endorsed by, or certified by Spotify AB.</p>
+        </header>
+
+        <div className="sw-hero-core">
+          <h1 className="sw-wordmark" aria-label="Tunnet">
+            {WORDMARK_LETTERS.map((ch, idx) => (
+              <React.Fragment key={`${ch}-${idx}`}>
+                <span className="sw-letter">{ch}</span>
+                {idx < WORDMARK_LETTERS.length - 1 && <span className="sw-letter sw-dot">·</span>}
+              </React.Fragment>
+            ))}
+          </h1>
+
+          <p className="sw-tagline sw-hero-fade">
+            Parametric music discovery. 24 dimensions. 114,000 tracks.
+          </p>
+
+          <div className="sw-ctas sw-hero-fade">
+            <button className="sw-btn-primary" onClick={handleOpenApp}>
+              Explore catalog <ArrowRight size={15} />
+            </button>
+            {token ? (
+              <button className="sw-btn-secondary" onClick={() => navigate('/dashboard/search')}>
+                <Search size={15} />
+                Search tracks
+              </button>
+            ) : (
+              <button className="sw-btn-secondary" onClick={handleConnect}>
+                <Music2 size={15} />
+                Connect Spotify
+              </button>
+            )}
           </div>
         </div>
-      </motion.section>
 
+        {/* Sculptural acoustic horizon */}
+        <div className="sw-acoustic-stage" aria-hidden="true">
+          <div className="sw-acoustic-glow" />
+          <div className="sw-wave-row">
+            {WAVE_BARS.map((bar) => (
+              <span
+                key={bar.id}
+                data-opacity={bar.opacity}
+                className={`sw-wave-bar ${bar.isCenter ? 'is-core' : ''}`}
+                style={{
+                  height: `${bar.height}px`,
+                  opacity: bar.opacity,
+                }}
+              />
+            ))}
+          </div>
+          <div className="sw-horizon-rule" />
+        </div>
+      </section>
+
+      <section className="sw-metrics">
+        {METRICS.map((m) => (
+          <div key={m.label} className="sw-metric">
+            <div className="sw-metric-val">{m.value}</div>
+            <div className="sw-metric-label">{m.label}</div>
+          </div>
+        ))}
+      </section>
+
+      <footer className="sw-footer">
+        <span className="sw-footer-id">T·U·N·N·E·T — Lakkshya Jha</span>
+        <div className="sw-footer-links">
+          <a href={LINKS.github} target="_blank" rel="noreferrer">
+            <GithubIcon size={14} /> GitHub
+          </a>
+          <a href={LINKS.linkedin} target="_blank" rel="noreferrer">
+            <LinkedinIcon size={14} /> LinkedIn
+          </a>
+          <a href={LINKS.portfolio} target="_blank" rel="noreferrer">
+            <Globe size={14} /> lakkshyajha.me
+          </a>
+        </div>
+      </footer>
     </div>
   );
 };

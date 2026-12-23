@@ -2,9 +2,62 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tunnet</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="apple-touch-icon" href="/favicon.svg?v=2" />
+    <meta name="theme-color" content="#0c0c0d" />
+
+    <title>Tunnet — Parametric Music Discovery Engine</title>
+    <meta
+      name="description"
+      content="Pick a song, adjust 24 audio dimensions directly on an interactive radar graph, and discover matching tracks across 114,000+ songs using multi-table LSH and int8 vector quantization."
+    />
+    <meta
+      name="keywords"
+      content="music discovery, similar songs, audio similarity, LSH, locality-sensitive hashing, Spotify Web Playback SDK, vector search, Tunnet, Lakkshya Jha"
+    />
+    <meta name="author" content="Lakkshya Jha" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph (LinkedIn, Discord, Slack, WhatsApp) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tunnet" />
+    <meta property="og:title" content="Tunnet — Parametric Music Discovery Engine" />
+    <meta
+      property="og:description"
+      content="Pick a song. Nudge the sound across 24 audio features. Search 114,000+ tracks with sub-linear LSH and int8 compression."
+    />
+    <meta property="og:image" content="/tunnet_shaga_hero.jpg" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Tunnet — Parametric Music Discovery Engine" />
+    <meta
+      name="twitter:description"
+      content="Pick a song. Nudge the sound across 24 audio features. Search 114,000+ tracks with 98.5% Recall@10."
+    />
+    <meta name="twitter:image" content="/tunnet_shaga_hero.jpg" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Tunnet",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web",
+        "description": "Parametric music discovery engine powered by a 24D multi-table LSH index with int8 scalar quantization, interactive radar controls, and Spotify Web Playback SDK integration.",
+        "author": {
+          "@type": "Person",
+          "name": "Lakkshya Jha",
+          "url": "https://lakkshyajha.me",
+          "sameAs": [
+            "https://www.linkedin.com/in/lakkshyajha/",
+            "https://github.com/lakkshyajhaaa/Tunnet"
+          ]
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -6,9 +6,18 @@ import os
 app = FastAPI(title="Tunnet DSP Engine")
 
 # Allow frontend to communicate with backend
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -22,6 +31,17 @@ import asyncio
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 from fastapi import BackgroundTasks
+import database
+from vector_index import FEATURE_NAMES, global_catalog_index, global_index, to_feature_vector
+
+@app.on_event("startup")
+def load_read_only_index():
+    chunks = database.get_all_audio_chunks(analyzed_only=True)
+    user_stats = global_index.rebuild(chunks)
+    catalog_rows = database.get_all_global_catalog_vectors()
+    catalog_stats = global_catalog_index.rebuild(catalog_rows)
+    print(f"User chunks LSH index ready: {user_stats}")
+    print(f"Global catalog LSH index ready: {catalog_stats}")
 
 class IngestionRequest(BaseModel):
     tracks: list
@@ -40,6 +60,24 @@ class PlaylistModel(BaseModel):
 class LibraryAnalysisRequest(BaseModel):
     library: list[PlaylistModel]
     token: str
+
+class ParametricSearchRequest(BaseModel):
+    seed: dict[str, float]
+    deltas: dict[str, float] = {}
+    seed_track_id: str | None = None
+    limit: int = 10
+    multi_probe: bool = True
+
+class RecommendNewRequest(BaseModel):
+    seed: dict[str, float]
+    deltas: dict[str, float] = {}
+    seed_track_id: str | None = None
+    exclude_track_ids: list[str] = []
+    limit: int = 12
+    multi_probe: bool = True
+
+class CatalogLookupRequest(BaseModel):
+    track_ids: list[str]
 
 # Global state for progress tracking (simple prototype implementation)
 progress_state = {
@@ -203,6 +241,7 @@ def process_track_queue(tracks, token, evolution_data):
     }
     
     print("Music Psychology Engine Complete!")
+    global_index.rebuild(database.get_all_audio_chunks(analyzed_only=True))
     progress_state["tune_dna"] = master_tune_dna
     progress_state["status"] = "completed"
 
@@ -273,6 +312,129 @@ async def get_stream(req: StreamRequest):
     except Exception as e:
         return {"stream_url": None, "error": str(e)}
 
+@app.get("/api/index-stats")
+def get_index_stats():
+    return {
+        "user_chunks_index": global_index.stats(),
+        "global_catalog_index": global_catalog_index.stats(),
+    }
+
+@app.get("/api/catalog/sample")
+def get_catalog_sample(q: str | None = None, limit: int = 40):
+    """Return real tracks from the offline global_catalog table (optionally searched by title/artist)."""
+    tracks = database.query_global_catalog(query=q, limit=limit)
+    return {"tracks": tracks, "count": len(tracks)}
+
+@app.post("/api/catalog/lookup")
+def lookup_catalog_tracks(req: CatalogLookupRequest):
+    """
+    Hydrate 8D audio features directly from global_catalog for a user's Spotify
+    track IDs (avoids Spotify's restricted /v1/audio-features endpoint).
+    """
+    ids = [tid for tid in req.track_ids if tid][:500]
+    found = database.get_global_catalog_metadata(ids)
+    missing = [tid for tid in ids if tid not in found]
+    return {
+        "found_count": len(found),
+        "missing_count": len(missing),
+        "tracks": found,
+        "missing_ids": missing,
+    }
+
+@app.post("/api/recommend-new")
+def recommend_new_songs(req: RecommendNewRequest):
+    """
+    Query the pre-seeded 24D Global Pool (global_catalog) using multi-table LSH over
+    int8 vectors, filter out every track already in the user's library, and dynamically
+    re-rank candidates with delta-weighted similarity so moving a slider visibly updates
+    both ranking and match percentage.
+    """
+    seed_vec = to_feature_vector(req.seed)
+    delta_vec = np.array([float(req.deltas.get(name, 0.0)) for name in FEATURE_NAMES], dtype=np.float32)
+    target_vec = np.clip(seed_vec + delta_vec, 0.0, 1.0)
+
+    excluded = set(req.exclude_track_ids)
+    if req.seed_track_id:
+        excluded.add(req.seed_track_id)
+
+    # Pull a slightly wider LSH candidate pool, then re-rank with slider weights
+    search_out = global_catalog_index.search(
+        target_vec,
+        limit=max(req.limit * 4, 48),
+        exclude_track_ids=excluded,
+        multi_probe=req.multi_probe,
+    )
+
+    weights = np.array([1.0 + (abs(float(d)) * 8.0) for d in delta_vec], dtype=np.float32)
+    weight_sum = float(np.sum(weights))
+
+    rescored = []
+    for item in search_out["results"]:
+        cand_vec = np.array([float(item["features"].get(name, 0.5)) for name in FEATURE_NAMES], dtype=np.float32)
+        weighted_mse = float(np.sum(weights * ((target_vec - cand_vec) ** 2)) / weight_sum)
+        # Convert weighted RMSE into an intuitive dynamic match % (0.0 - 1.0)
+        dyn_score = float(np.clip(1.0 - (weighted_mse ** 0.5) * 1.45, 0.0, 1.0))
+        rescored.append((dyn_score, item))
+
+    rescored.sort(key=lambda pair: pair[0], reverse=True)
+    top_items = rescored[: max(1, req.limit)]
+
+    ids = [item["track_id"] for _, item in top_items]
+    meta_by_id = database.get_global_catalog_metadata(ids)
+
+    enriched = []
+    for dyn_score, item in top_items:
+        meta = meta_by_id.get(item["track_id"], {})
+        enriched.append(
+            {
+                "track_id": item["track_id"],
+                "title": meta.get("title", item["track_id"]),
+                "artist": meta.get("artist", "Unknown Artist"),
+                "album": meta.get("album", ""),
+                "artwork": meta.get("artwork", ""),
+                "similarity": round(dyn_score, 4),
+                "features": meta.get("features", item["features"]),
+                "source": meta.get("source", "csv_seed_24d"),
+            }
+        )
+
+    return {
+        "pool": "global_catalog",
+        "target_vector": {name: round(float(val), 4) for name, val in zip(FEATURE_NAMES, target_vec)},
+        "compression": "int8",
+        "excluded_count": len(excluded),
+        "candidates_scanned": search_out["candidates_scanned"],
+        "total_indexed": search_out["total_indexed"],
+        "latency_ms": search_out["latency_ms"],
+        "index_type": search_out["index_type"],
+        "results": enriched,
+    }
+
+@app.post("/api/search-parametric")
+def search_parametric(req: ParametricSearchRequest):
+    """
+    Online read-only search endpoint:
+    - Applies slider deltas to the seed vector.
+    - Probes only neighboring LSH buckets (multi-table random-hyperplane LSH).
+    - Scores dequantized int8 5-second audio slices and returns the best timestamp per track.
+    """
+    seed_vec = to_feature_vector(req.seed)
+    delta_vec = np.array([float(req.deltas.get(name, 0.0)) for name in FEATURE_NAMES], dtype=np.float32)
+    target_vec = np.clip(seed_vec + delta_vec, 0.0, 1.0)
+
+    search_out = global_index.search(
+        target_vec,
+        limit=req.limit,
+        exclude_track_id=req.seed_track_id,
+        multi_probe=req.multi_probe,
+    )
+
+    return {
+        "target_vector": {name: round(float(val), 4) for name, val in zip(FEATURE_NAMES, target_vec)},
+        "compression": "int8",
+        **search_out,
+    }
+
 @app.post("/api/analyze")
 async def analyze_uploaded_audio(file: UploadFile = File(...)):
     if not file.filename.endswith(('.mp3', '.wav', '.flac', '.ogg')):
@@ -285,9 +447,10 @@ async def analyze_uploaded_audio(file: UploadFile = File(...)):
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
             
-        # Run Heavy DSP Analysis
+        # Run DSP Analysis via shared Librosa extractor
         print(f"Starting DSP analysis for {file.filename}...")
-        result = analyze_audio(file_path)
+        from ml_engine import extract_audio_features_from_file
+        result = extract_audio_features_from_file(file_path)
         
         # Clean up
         os.remove(file_path)

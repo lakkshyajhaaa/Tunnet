@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { Song } from '../data/mockData';
+import { useSpotifyPlayback } from '../services/SpotifyPlayer';
+import { API_BASE } from '../utils/catalogMapper';
 
 export interface Playlist {
   id: string;
@@ -27,6 +29,7 @@ interface ThemeContextType {
   addToQueue: (song: Song) => void;
   removeFromQueue: (id: string) => void;
   clearQueue: () => void;
+  replaceQueue: (songs: Song[]) => void;
   
   isShuffle: boolean;
   toggleShuffle: () => void;
@@ -61,22 +64,50 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const STORAGE_KEYS = {
+  lastPlayed: 'tunnet_last_played',
+  queue: 'tunnet_queue',
+  liked: 'tunnet_liked_songs',
+  library: 'tunnet_library_tracks',
+};
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [globalTracks, setGlobalTracks] = useState<Song[]>([]);
-  const [activeSong, setActiveSong] = useState<Song | null>(null);
+  const [globalTracks, setGlobalTracks] = useState<Song[]>(() =>
+    readStorage<Song[]>(STORAGE_KEYS.library, [])
+  );
+  const [activeSong, setActiveSong] = useState<Song | null>(() =>
+    readStorage<Song | null>(STORAGE_KEYS.lastPlayed, null)
+  );
   const [hoveredSong, setHoveredSong] = useState<Song | null>(null);
 
-  const loadDemoData = () => {
-    import('../data/mockData').then((module) => {
-      setGlobalTracks(module.universeData);
-      setActiveSong(module.universeData[0]);
-    });
+  const loadDemoData = async () => {
+    try {
+      const { API_BASE, mapCatalogTrackToSong } = await import('../utils/catalogMapper');
+      const res = await fetch(`${API_BASE}/api/catalog/sample?limit=40`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const tracks = Array.isArray(data.tracks) ? data.tracks.map(mapCatalogTrackToSong) : [];
+      if (tracks.length > 0) {
+        setGlobalTracks(tracks);
+        setActiveSong((prev) => prev || tracks[0]);
+      }
+    } catch {
+      // Keep list empty if backend is unreachable rather than showing fake demo tracks
+    }
   };
 
-  // Initialize Demo Data if applicable on mount
+  // Load real offline catalog tracks on mount when user hasn't imported a custom library yet
   useEffect(() => {
-    const isDemo = localStorage.getItem('tunnet_demo') === 'true';
-    if (isDemo && globalTracks.length === 0) {
+    if (globalTracks.length === 0) {
       loadDemoData();
     }
   }, [globalTracks.length]);
@@ -87,12 +118,53 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [audioDuration, setAudioDuration] = useState<number>(0);
   const [volume, setVolume] = useState<number>(80);
   
-  // Advanced Player State
-  const [queue, setQueue] = useState<Song[]>([]);
+  // Advanced Player State (persisted across reloads)
+  const [queue, setQueue] = useState<Song[]>(() =>
+    readStorage<Song[]>(STORAGE_KEYS.queue, [])
+  );
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [repeatMode, setRepeatMode] = useState<'none' | 'all' | 'one'>('none');
   
-  const [likedSongs, setLikedSongs] = useState<string[]>([]);
+  const [likedSongs, setLikedSongs] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.liked, [])
+  );
+
+  // Persist last played song, queue, and saved songs to localStorage
+  useEffect(() => {
+    try {
+      if (activeSong) {
+        window.localStorage.setItem(STORAGE_KEYS.lastPlayed, JSON.stringify(activeSong));
+      }
+    } catch {
+      // Ignore quota errors
+    }
+  }, [activeSong]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(queue.slice(0, 100)));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [queue]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.liked, JSON.stringify(likedSongs));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [likedSongs]);
+
+  useEffect(() => {
+    if (globalTracks.length === 0) return;
+    try {
+      // Cap persisted tracks to avoid exceeding localStorage quota
+      window.localStorage.setItem(STORAGE_KEYS.library, JSON.stringify(globalTracks.slice(0, 500)));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [globalTracks]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; song: Song } | null>(null);
   
@@ -103,6 +175,23 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [libraryMoods, setLibraryMoods] = useState<any[]>([]);
   
   const audioRef = React.useRef<HTMLAudioElement>(null);
+  const handleEndedRef = React.useRef<() => void>(() => {});
+  const spotifySdk = useSpotifyPlayback(volume, () => handleEndedRef.current());
+  const usingSpotifySdk = spotifySdk.isPremium && spotifySdk.isReady;
+
+  // Keep UI progress, duration, and play state synced with Spotify Web Playback SDK
+  useEffect(() => {
+    if (!usingSpotifySdk) return;
+    setIsPlaying(spotifySdk.sdkPlaying);
+  }, [usingSpotifySdk, spotifySdk.sdkPlaying]);
+
+  useEffect(() => {
+    if (!usingSpotifySdk) return;
+    if (spotifySdk.sdkDurationMs > 0) {
+      setAudioDuration(spotifySdk.sdkDurationMs);
+      setProgress((spotifySdk.sdkPositionMs / spotifySdk.sdkDurationMs) * 100);
+    }
+  }, [usingSpotifySdk, spotifySdk.sdkPositionMs, spotifySdk.sdkDurationMs]);
 
   // Theme Update Effect
   useEffect(() => {
@@ -127,6 +216,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Playback Controls
   const togglePlay = () => {
+    if (usingSpotifySdk) {
+      spotifySdk.togglePlay();
+      setIsPlaying(!isPlaying);
+      return;
+    }
     if (audioRef.current) {
       if (isPlaying) {
         audioRef.current.pause();
@@ -150,6 +244,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
   const removeFromQueue = (id: string) => setQueue(q => q.filter(s => s.id !== id));
   const clearQueue = () => setQueue([]);
+  const replaceQueue = (songs: Song[]) => setQueue(songs);
 
   const playNextPriority = (song: Song) => {
     setQueue(q => [song, ...q]);
@@ -242,9 +337,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     
     const fetchStream = async () => {
       audio.pause();
+
+      // Prefer full-track Spotify Web Playback SDK for Premium users
+      if (usingSpotifySdk) {
+        const started = await spotifySdk.playTrack(activeSong.id);
+        if (started) {
+          setProgress(0);
+          setIsPlaying(true);
+          return;
+        }
+      }
       
       try {
-        const res = await fetch('http://127.0.0.1:8000/api/get-stream', {
+        const res = await fetch(`${API_BASE}/api/get-stream`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title: activeSong.title, artist: activeSong.artist })
@@ -253,13 +358,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const data = await res.json();
           if (data.stream_url) {
             activeSong.audioUrl = data.stream_url;
-            showToast("Playing full track via JioSaavn");
-          } else {
-            showToast("Full track unavailable. Playing preview.");
           }
         }
-      } catch (err) {
-        console.warn("Failed to fetch stream");
+      } catch {
+        // Silently ignore stream lookup errors
       }
       
       audio.src = activeSong.audioUrl;
@@ -267,8 +369,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setProgress(0);
       
       if (isPlaying) {
-        audio.play().catch(e => {
-          console.error("Audio playback failed", e);
+        audio.play().catch(() => {
           setIsPlaying(false);
         });
       }
@@ -289,7 +390,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     fetchStream();
-  }, [activeSong?.id]); // Only re-run when song changes
+  }, [activeSong?.id, usingSpotifySdk]); // Re-run when song changes or SDK finishes connecting
 
   useEffect(() => {
     if (audioRef.current) {
@@ -299,6 +400,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const handleSetProgress = (p: number) => {
     setProgress(p);
+    if (usingSpotifySdk && spotifySdk.sdkDurationMs > 0) {
+      spotifySdk.seek(Math.round((p / 100) * spotifySdk.sdkDurationMs));
+      return;
+    }
     const audio = audioRef.current;
     if (audio && audio.duration) {
       audio.currentTime = (p / 100) * audio.duration;
@@ -318,6 +423,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const handleEnded = () => {
     if (repeatMode === 'one') {
+      if (usingSpotifySdk) {
+        spotifySdk.seek(0);
+        return;
+      }
       if (audioRef.current) {
         audioRef.current.currentTime = 0;
         audioRef.current.play();
@@ -326,6 +435,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       playNext();
     }
   };
+  handleEndedRef.current = handleEnded;
 
   return (
     <ThemeContext.Provider value={{ 
@@ -336,7 +446,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       audioDuration,
       playNext, playPrevious,
       volume, setVolume,
-      queue, addToQueue, removeFromQueue, clearQueue,
+      queue, addToQueue, removeFromQueue, clearQueue, replaceQueue,
       isShuffle, toggleShuffle,
       repeatMode, cycleRepeatMode,
       likedSongs, toggleLike,

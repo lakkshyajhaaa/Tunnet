@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getTopTracks, getUserPlaylists, getPlaylistTracks } from '../../services/SpotifyAPI';
+import { API_BASE } from '../../utils/catalogMapper';
 import { useThemeContext } from '../../context/ThemeContext';
 import { motion } from 'framer-motion';
 import { Database } from 'lucide-react';
@@ -87,7 +88,10 @@ export const SpotifyIngestion: React.FC<SpotifyIngestionProps> = ({ onComplete }
       startDSPEngine(shuffledTracks, evolutionData);
 
     } catch (e: any) {
-      setStatus(`Error: ${e.message}`);
+      const msg = e?.message === 'Failed to fetch'
+        ? 'Could not reach the local server on port 8000. Make sure the backend is running and not blocked by your browser.'
+        : e?.message || 'Something went wrong while importing your library.';
+      setStatus(msg);
     }
   };
 
@@ -96,7 +100,7 @@ export const SpotifyIngestion: React.FC<SpotifyIngestionProps> = ({ onComplete }
       setStatus('Initializing Backend DSP Queue...');
       
       const token = localStorage.getItem('spotify_access_token');
-      const response = await fetch('http://127.0.0.1:8000/api/ingest', {
+      const response = await fetch(`${API_BASE}/api/ingest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tracks: tracksToProcess, evolution_data: evolutionData, token })
@@ -109,7 +113,7 @@ export const SpotifyIngestion: React.FC<SpotifyIngestionProps> = ({ onComplete }
       // Start polling backend status
       const pollInterval = setInterval(async () => {
         try {
-          const statusRes = await fetch('http://127.0.0.1:8000/api/status');
+          const statusRes = await fetch(`${API_BASE}/api/status`);
           const statusData = await statusRes.json();
           setDspProgress(statusData);
           
@@ -122,32 +126,87 @@ export const SpotifyIngestion: React.FC<SpotifyIngestionProps> = ({ onComplete }
               setLibraryMoods(statusData.tune_dna.dynamic_library);
             }
 
+            // Hydrate real 24D features from global_catalog instead of 0.5 placeholders
+            let catalogMap: Record<string, any> = {};
+            try {
+              const lookupRes = await fetch(`${API_BASE}/api/catalog/lookup`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ track_ids: tracksToProcess.map((t: any) => t.id).filter(Boolean) }),
+              });
+              if (lookupRes.ok) {
+                const lookupData = await lookupRes.json();
+                catalogMap = lookupData.tracks || {};
+              }
+            } catch {
+              // Proceed cleanly with backend DSP features if lookup is unavailable
+            }
+
             // Map all raw tracks into the frontend Song interface
             const parsedGlobalTracks = tracksToProcess.map((rawTrack: any, index: number) => {
+              const hit = catalogMap[rawTrack.id]?.features;
+              const energy = hit ? Math.round(hit.energy * 100) : 50;
+              const emotion = hit ? Math.round(hit.valence * 100) : 50;
+              const danceability = hit ? Math.round(hit.danceability * 100) : 50;
+              const tempo = hit ? Math.round(hit.tempo * 100) : 50;
+              const acoustic = hit ? Math.round(hit.acousticness * 100) : 50;
+              const vocals = hit ? Math.round(hit.vocals * 100) : 50;
+              const guitar = hit ? Math.round(hit.guitar * 100) : 50;
+              const drums = hit ? Math.round(hit.drums * 100) : 50;
+              const bass = hit ? Math.round(hit.bass * 100) : Math.round((energy + drums) / 2);
+
               return {
                 id: rawTrack.id,
                 title: rawTrack.name,
                 artist: rawTrack.artists?.[0]?.name || 'Unknown',
                 artwork: rawTrack.album?.images?.[0]?.url || '',
                 audioUrl: rawTrack.preview_url || '',
-                color: '#1DB954',
-                machineId: `USR-${index}`,
-                humanId: `USR-${index}`,
-                durationMs: rawTrack.duration_ms || 30000,
-                similarity: [] as any[], // Will be hydrated later if needed
-                oppositeId: undefined,
-                cluster: 'A',
-                positionX: Math.random() * 100 - 50,
-                positionY: Math.random() * 100 - 50,
-                positionZ: Math.random() * 100 - 50,
+                color: ['#1DB954', '#00d2ff', '#ff00cc', '#f39c12', '#9b59b6'][index % 5],
+                machineId: rawTrack.id,
+                humanId: rawTrack.id,
+                cluster: 'Library',
+                positionX: 0,
+                positionY: 0,
+                positionZ: 0,
+                similarity: [] as any[],
                 insights: [],
-                patternName: 'Unknown',
+                patternName: 'Library',
+                durationMs: rawTrack.duration_ms || 30000,
+                rawFeatures: hit
+                  ? Object.fromEntries(
+                      Object.entries(hit).map(([k, v]) => [k, Math.round(Number(v) * 100)])
+                    )
+                  : undefined,
                 tuneDNA: {
-                  energy: Math.random(), emotion: Math.random(), danceability: Math.random(), 
-                  complexity: Math.random(), tempo: Math.random(), instrumentDensity: Math.random(), instrumentalness: Math.random(),
-                  instruments: { drums: 0.5, bass: 0.5, synth: 0.5, strings: 0.5, guitar: 0.5, vocals: 0.5, piano: 0.5, horns: 0.5, percussion: 0.5 },
-                  emotions: { joy: 0.5, sadness: 0.5, anger: 0.5, nostalgia: 0.5, tension: 0.5, chill: 0.5, euphoria: 0.5, mystery: 0.5 }
-                }
+                  energy,
+                  emotion,
+                  danceability,
+                  complexity: Math.round((guitar + acoustic) / 2),
+                  tempo,
+                  instrumentDensity: Math.round((drums + guitar + vocals) / 3),
+                  instrumentalness: hit ? Math.round(hit.instrumentalness * 100) : Math.max(0, 100 - vocals),
+                  instruments: {
+                    drums,
+                    bass,
+                    synth: Math.max(0, 100 - acoustic),
+                    strings: acoustic,
+                    guitar,
+                    vocals,
+                    piano: acoustic,
+                    horns: Math.round(energy * 0.4),
+                    percussion: drums,
+                  },
+                  emotions: {
+                    joy: emotion,
+                    sadness: Math.max(0, 100 - emotion),
+                    anger: Math.round(energy * (1 - emotion / 100)),
+                    nostalgia: acoustic,
+                    tension: Math.round(energy * 0.6),
+                    chill: hit ? Math.round(hit.chill * 100) : Math.max(0, 100 - energy),
+                    euphoria: hit ? Math.round(hit.euphoria * 100) : Math.round((energy + emotion) / 2),
+                    mystery: Math.round(acoustic * (1 - emotion / 100)),
+                  },
+                },
               };
             });
 
@@ -180,28 +239,31 @@ export const SpotifyIngestion: React.FC<SpotifyIngestionProps> = ({ onComplete }
       }, 1000);
       
     } catch (e: any) {
-      setStatus(`Error: ${e.message}`);
+      const msg = e?.message === 'Failed to fetch'
+        ? 'Could not reach the local server on port 8000. Make sure the backend is running and not blocked by your browser.'
+        : e?.message || 'Something went wrong while importing your library.';
+      setStatus(msg);
     }
   };
 
   return (
     <div className="glass-panel" style={{ marginTop: '2rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '1rem' }}>
-        <Database size={24} color="#1DB954" />
-        <h2 style={{ margin: 0, background: 'linear-gradient(90deg, #fff, #aaa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Data Ingestion Engine</h2>
+        <Database size={22} color="#1DB954" />
+        <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Import Your Library</h2>
       </div>
 
-      <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', lineHeight: '1.6' }}>
-        To generate your Listener Genome, we need to extract the raw audio previews from your Spotify library and send them to the local DSP (Digital Signal Processing) Engine.
+      <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: '1.55', fontSize: '0.92rem' }}>
+        Load your Spotify playlists and saved songs so you can pick any track and find similar ones in Discover.
       </p>
 
       {status === 'Idle' ? (
         <button 
           onClick={startIngestion}
           className="btn-primary"
-          style={{ width: '100%', padding: '1rem', fontSize: '1.1rem' }}
+          style={{ width: '100%', padding: '0.85rem 1.25rem', fontSize: '0.95rem' }}
         >
-          Scan Spotify Library
+          Import Spotify Songs
         </button>
       ) : (
         <div style={{ background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
@@ -221,8 +283,8 @@ export const SpotifyIngestion: React.FC<SpotifyIngestionProps> = ({ onComplete }
           {dspProgress && (
             <div style={{ marginBottom: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ color: '#00d2ff', fontWeight: '500' }}>DSP Engine (Python)</span>
-                <span style={{ color: '#00d2ff', fontWeight: 'bold' }}>{dspProgress.processed} / {dspProgress.total} Analyzed</span>
+                <span style={{ color: '#38bdf8', fontWeight: '500' }}>Preparing songs</span>
+                <span style={{ color: '#38bdf8', fontWeight: 'bold' }}>{dspProgress.processed} / {dspProgress.total}</span>
               </div>
               <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden' }}>
                 <motion.div 

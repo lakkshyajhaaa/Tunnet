@@ -1,6 +1,7 @@
 export const SPOTIFY_CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
-export const SPOTIFY_REDIRECT_URI = 'http://127.0.0.1:5173/callback';
-const SPOTIFY_SCOPES = 'user-top-read user-library-read playlist-read-private playlist-read-collaborative';
+export const SPOTIFY_REDIRECT_URI =
+  import.meta.env.VITE_SPOTIFY_REDIRECT_URI || `${window.location.origin}/callback`;
+const SPOTIFY_SCOPES = 'user-top-read user-library-read user-read-recently-played playlist-read-private playlist-read-collaborative playlist-modify-private streaming user-read-email user-read-private';
 
 function generateRandomString(length: number) {
   let text = '';
