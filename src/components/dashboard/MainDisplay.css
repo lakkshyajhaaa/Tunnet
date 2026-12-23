@@ -814,6 +814,20 @@
     display: none;
   }
 
+  .discover-page,
+  .discover-header,
+  .discover-left-col,
+  .discover-grid,
+  .panel,
+  .seed-bar,
+  .seed-info,
+  .seed-picker,
+  .ir-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   .discover-header h1 {
     font-size: 1.5rem;
   }
@@ -827,9 +841,19 @@
     gap: 0.75rem;
   }
 
+  .seed-info {
+    width: 100%;
+  }
+
   .seed-art {
     width: 48px;
     height: 48px;
+    flex-shrink: 0;
+  }
+
+  .seed-meta {
+    flex: 1;
+    min-width: 0;
   }
 
   .seed-meta h2 {
@@ -854,7 +878,11 @@
   }
 
   .panel {
-    padding: 0.95rem;
+    padding: 0.9rem;
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
   }
 
   .matches-head-right {
@@ -862,16 +890,22 @@
     justify-content: flex-start;
   }
 
+  .ir-wrap {
+    padding: 0 2px;
+  }
+
   .ir-svg {
+    width: 100%;
     max-width: 100%;
+    overflow: hidden;
   }
 
   .ir-label {
-    font-size: 10px;
+    font-size: 9.5px;
   }
 
   .ir-label.is-dense {
-    font-size: 8.5px;
+    font-size: 8px;
   }
 }
 

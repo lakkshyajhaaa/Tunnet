@@ -37,8 +37,8 @@ export const InteractiveRadar: React.FC<InteractiveRadarProps> = ({
   const count = data.length;
   const cx = size / 2;
   const cy = size / 2;
-  const maxR = size * 0.34;
-  const labelR = maxR + (count > 12 ? 32 : 26);
+  const maxR = count > 12 ? size * 0.3 : size * 0.33;
+  const labelR = maxR + (count > 12 ? 26 : 24);
 
   const angleFor = (idx: number) => (Math.PI * 2 * idx) / count - Math.PI / 2;
 
