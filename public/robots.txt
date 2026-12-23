@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /callback
 
-Sitemap: /sitemap.xml
+Sitemap: https://tunnet.vercel.app/sitemap.xml

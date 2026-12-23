@@ -1,6 +1,12 @@
 import type { Song } from '../data/mockData';
 
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+const DEFAULT_API_BASE =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://127.0.0.1:8000'
+    : 'https://tunnet.onrender.com';
+
+export const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).replace(/\/+$/, '');
 
 const PALETTE = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6', '#f97316', '#14b8a6'];
 

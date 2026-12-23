@@ -7,10 +7,10 @@ app = FastAPI(title="Tunnet DSP Engine")
 
 # Allow frontend to communicate with backend
 allowed_origins = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.getenv(
         "ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+        "https://tunnet.vercel.app,http://localhost:5173,http://127.0.0.1:5173",
     ).split(",")
     if origin.strip()
 ]

@@ -1,6 +1,12 @@
 export const SPOTIFY_CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const configuredRedirect = import.meta.env.VITE_SPOTIFY_REDIRECT_URI;
 export const SPOTIFY_REDIRECT_URI =
-  import.meta.env.VITE_SPOTIFY_REDIRECT_URI || `${window.location.origin}/callback`;
+  configuredRedirect && (isLocalHost || !/localhost|127\.0\.0\.1/.test(configuredRedirect))
+    ? configuredRedirect
+    : `${typeof window !== 'undefined' ? window.location.origin : 'https://tunnet.vercel.app'}/callback`;
 const SPOTIFY_SCOPES = 'user-top-read user-library-read user-read-recently-played playlist-read-private playlist-read-collaborative playlist-modify-private streaming user-read-email user-read-private';
 
 function generateRandomString(length: number) {
