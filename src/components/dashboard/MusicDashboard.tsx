@@ -1,15 +1,20 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { PlayerControls } from './PlayerControls';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useThemeContext } from '../../context/ThemeContext';
-import { Play, Plus, Heart, ListMusic } from 'lucide-react';
+import { Play, Plus, Heart, ListMusic, Menu, X, Disc3 } from 'lucide-react';
 import './MusicDashboard.css';
 
 export const MusicDashboard: React.FC = () => {
   const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { toastMessage, contextMenu, setContextMenu, playNextPriority, addToQueue, toggleLike, likedSongs, setActiveSong, playlists, addToPlaylist } = useThemeContext();
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleClick = () => setContextMenu(null);
@@ -20,8 +25,31 @@ export const MusicDashboard: React.FC = () => {
   return (
     <div className="dashboard-wrapper">
       <div className="music-dashboard">
+        <header className="mobile-topbar">
+          <Link to="/" className="mobile-brand" aria-label="Tunnet home">
+            <Disc3 size={18} strokeWidth={1.75} className="brand-icon" />
+            <span className="brand-name">Tunnet</span>
+          </Link>
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </header>
+
         <div className="dashboard-body">
-          <Sidebar />
+          {sidebarOpen && (
+            <div
+              className="sidebar-backdrop"
+              onClick={() => setSidebarOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+          <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
           <main className="dashboard-right">
             <AnimatePresence mode="wait">
               <motion.div
