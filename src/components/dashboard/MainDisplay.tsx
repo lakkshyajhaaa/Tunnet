@@ -124,6 +124,17 @@ export const MainDisplay: React.FC = () => {
   const [graphView, setGraphView] = useState<'24' | '8'>('24');
   const [mode, setMode] = useState<'seed' | 'scratch'>('seed');
   const [isDraggingRadar, setIsDraggingRadar] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
+
+  // Reassure users during Render free-tier cold starts if catalog takes > 3.5s
+  useEffect(() => {
+    if (seedSong) {
+      setSlowLoad(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowLoad(true), 3500);
+    return () => clearTimeout(timer);
+  }, [seedSong]);
 
   // Only commit delta updates to matches/overlay/queue once a drag finishes
   useEffect(() => {
@@ -501,10 +512,77 @@ export const MainDisplay: React.FC = () => {
 
   if (!seedSong || !seedVector || !targetVector) {
     return (
-      <div className="discover-empty">
-        <Sparkles size={32} />
-        <h2>Pick a song to start</h2>
-        <p>Load songs from Search or connect your Spotify library.</p>
+      <div className="discover-page discover-skeleton" aria-busy="true" aria-live="polite">
+        <div className="discover-header">
+          <div className="skel-col" style={{ gap: '0.55rem' }}>
+            <div className="skel skel-h1" />
+            <div className="skel skel-sub" />
+          </div>
+          <div className="discover-presets">
+            <div className="skel skel-pill" />
+            <div className="skel skel-pill" />
+            <div className="skel skel-pill" />
+            <div className="skel skel-pill" />
+          </div>
+        </div>
+
+        <section className="seed-bar">
+          <div className="seed-info" style={{ flex: 1 }}>
+            <div className="skel skel-seed-art" />
+            <div className="skel-col" style={{ flex: 1, maxWidth: 260, gap: '0.45rem' }}>
+              <div className="skel skel-line-xs" />
+              <div className="skel skel-line-lg" />
+              <div className="skel skel-line-sm" />
+            </div>
+          </div>
+          <div className="seed-actions">
+            <div className="skel skel-btn" />
+            <div className="skel skel-btn" />
+          </div>
+        </section>
+
+        <div className="discover-grid">
+          <div className="discover-left-col">
+            <section className="panel">
+              <div className="panel-head">
+                <div className="skel skel-line-md" />
+                <div className="skel skel-pill-sm" />
+              </div>
+              <div className="skel-radar-wrap">
+                <div className="skel skel-radar-circle" />
+                <div className="skel skel-radar-ring" />
+              </div>
+              <div className="skel skel-line-center" />
+            </section>
+          </div>
+
+          <section className="panel">
+            <div className="panel-head matches-head-wrap">
+              <div className="skel skel-line-md" />
+              <div className="matches-head-right">
+                <div className="skel skel-pill" style={{ width: 140 }} />
+                <div className="skel skel-pill" style={{ width: 96 }} />
+              </div>
+            </div>
+            <div className="skel-status-note">
+              {slowLoad
+                ? 'Waking up the catalog server — almost ready…'
+                : 'Loading 114,000 tracks…'}
+            </div>
+            <div className="skel-match-list">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div className="skel-match-row" key={i}>
+                  <div className="skel skel-row-art" />
+                  <div className="skel-col" style={{ flex: 1, gap: '0.4rem' }}>
+                    <div className="skel skel-row-title" />
+                    <div className="skel skel-row-artist" />
+                  </div>
+                  <div className="skel skel-row-score" />
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
     );
   }
