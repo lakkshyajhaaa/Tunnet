@@ -427,7 +427,7 @@
   .queue-popover {
     left: 12px;
     right: 12px;
-    bottom: 132px;
+    bottom: calc(128px + env(safe-area-inset-bottom));
     width: auto;
     max-height: 55dvh;
   }

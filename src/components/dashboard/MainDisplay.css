@@ -746,7 +746,6 @@
   max-width: 480px;
   height: auto;
   overflow: visible;
-  touch-action: none;
 }
 
 .ir-label {
@@ -772,6 +771,7 @@
 
 .ir-handle-group {
   cursor: grab;
+  touch-action: none;
 }
 
 .ir-handle-group:active {
